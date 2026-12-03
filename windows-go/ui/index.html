@@ -29,11 +29,16 @@
     </section>
 
     <section class="history glass">
-      <div class="section-head"><div><span class="kicker">最近活动</span><h2>运行记录</h2></div><div class="history-actions"><button class="danger-quiet" onclick="openReceived()">打开图片文件夹</button><button class="danger-quiet" onclick="clearHistory()">清空记录</button></div></div>
+      <div class="section-head"><div><span class="kicker">最多 30 条 · 最长 7 天 · 本地保存</span><h2>通知历史</h2></div><div class="history-actions"><button class="danger-quiet" onclick="openReceived()">打开图片文件夹</button><button class="danger-quiet" onclick="clearHistory()">清空通知</button></div></div>
+      <div id="history" class="timeline"></div>
+    </section>
+
+    <section class="history glass">
+      <div class="section-head"><div><span class="kicker">最多 30 条 · 仅本次运行</span><h2>运行日志</h2></div><button class="danger-quiet" onclick="clearLogs()">清空日志</button></div>
       <div id="logs" class="timeline"></div>
     </section>
 
-    <footer><span>纯蓝牙 · 不经过云端</span><span>最多保留 30 条，最长 7 天</span><button onclick="nativeExit()">退出程序</button></footer>
+    <footer><span>纯蓝牙 · 不经过云端</span><span>通知与日志各保留 30 条</span><button onclick="nativeExit()">退出程序</button></footer>
   </main>
   <div id="toastRoot" class="toast-root"></div>
   <script src="app.js"></script>

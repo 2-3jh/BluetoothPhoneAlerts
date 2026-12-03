@@ -4,9 +4,37 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 )
+
+func TestRuntimeLogsKeepLatest30WithoutMixingHistory(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	webStateMu.Lock()
+	oldLogs := webLogs
+	webLogs = nil
+	webStateMu.Unlock()
+	t.Cleanup(func() { webStateMu.Lock(); webLogs = oldLogs; webStateMu.Unlock() })
+	appendHistory("手机传来文字", "独立的通知")
+	for i := 0; i < 35; i++ {
+		appendWebLog(fmt.Sprintf("电量日志 %d", i))
+	}
+	state := currentWebState()
+	if len(state.Logs) != 30 || state.Logs[0] != "电量日志 5" || len(state.History) != 1 {
+		t.Fatalf("unexpected separated state: %+v", state)
+	}
+	clearWebLogs()
+	if len(currentWebState().History) != 1 {
+		t.Fatal("clearing logs erased notification history")
+	}
+	appendWebLog("保留的日志")
+	clearHistory()
+	state = currentWebState()
+	if len(state.History) != 0 || len(state.Logs) == 0 || state.Logs[0] != "保留的日志" {
+		t.Fatal("clearing history changed existing runtime logs")
+	}
+}
 
 func TestWebDeviceUsesFrontendFieldNames(t *testing.T) {
 	data, err := json.Marshal(webDevice{Name: "OPPO Reno9 5G", Address: "7486698C10BA"})

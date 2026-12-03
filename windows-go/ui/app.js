@@ -17,6 +17,7 @@ async function syncState() {
     if (!selectedAddress) selectedAddress = s.selectedAddress || s.devices?.[0]?.address || '';
     renderDevices(s.devices || []);
     renderLogs(s.logs || []);
+    renderHistory(s.history || []);
     for (const n of s.notices || []) if (n.id > lastNoticeId) { showToast(n.title, n.body); lastNoticeId = n.id; }
   } catch (e) { document.getElementById('status').textContent = '界面通信暂时中断'; }
   finally { syncing = false; }
@@ -32,6 +33,10 @@ function renderLogs(logs) {
   root.innerHTML = logs.length ? logs.slice().reverse().map(line => { const m=line.match(/^\[([^\]]+)\]\s*(.*)$/s); return `<div class="log"><i></i><time>${escapeHtml(m?.[1]||'')}</time><span>${escapeHtml(m?.[2]||line)}</span></div>`; }).join('') : '<div class="empty">还没有运行记录</div>';
 }
 function selectDevice(address){ selectedAddress=address; syncState(); }
+function renderHistory(entries) {
+  document.getElementById('history').innerHTML = entries.length ? entries.slice().reverse().map(e => `<div class="log notification"><i></i><time>${escapeHtml(e.time)}</time><div><strong>${escapeHtml(e.title)}</strong><p>${escapeHtml(e.body)}</p></div></div>`).join('') : '<div class="empty">还没有通知历史</div>';
+}
+async function clearLogs(){ await appClearLogs(); await syncState(); }
 async function refreshDevices(){ await appRefresh(); await syncState(); }
 async function connectSelected(){ if(!selectedAddress){showToast('请选择手机','先选择一个已配对蓝牙设备');return;} await appConnect(selectedAddress); await syncState(); }
 async function nativeStop(){ await appStop(); await syncState(); }

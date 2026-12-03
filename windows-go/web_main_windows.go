@@ -37,12 +37,19 @@ type webNotice struct {
 	Body  string `json:"body"`
 }
 type webState struct {
-	Devices         []webDevice `json:"devices"`
-	SelectedAddress string      `json:"selectedAddress"`
-	Status          string      `json:"status"`
-	Battery         string      `json:"battery"`
-	Logs            []string    `json:"logs"`
-	Notices         []webNotice `json:"notices"`
+	Devices         []webDevice       `json:"devices"`
+	SelectedAddress string            `json:"selectedAddress"`
+	Status          string            `json:"status"`
+	Battery         string            `json:"battery"`
+	Logs            []string          `json:"logs"`
+	History         []webHistoryEntry `json:"history"`
+	Notices         []webNotice       `json:"notices"`
+}
+
+type webHistoryEntry struct {
+	Time  string `json:"time"`
+	Title string `json:"title"`
+	Body  string `json:"body"`
 }
 
 var (
@@ -77,8 +84,8 @@ func appendWebLog(line string) {
 	webStateMu.Lock()
 	defer webStateMu.Unlock()
 	webLogs = append(webLogs, line)
-	if len(webLogs) > 120 {
-		webLogs = webLogs[len(webLogs)-120:]
+	if len(webLogs) > 30 {
+		webLogs = webLogs[len(webLogs)-30:]
 	}
 }
 
@@ -112,7 +119,6 @@ func processWebAlert(kind, title, body string) {
 			body = "手机与电脑蓝牙连接正常"
 		}
 	}
-	logUI(title + "：" + body)
 	appendHistory(title, body)
 	tray(NIM_MODIFY, title, body)
 	if webWindow != 0 && call(isWindowVisible, webWindow) != 0 {
@@ -148,6 +154,11 @@ func currentWebState() webState {
 	webStateMu.Lock()
 	state := webState{Status: webCurrentStatus, Battery: webBattery, Logs: append([]string(nil), webLogs...), Notices: append([]webNotice(nil), webNotices...)}
 	webStateMu.Unlock()
+	historyMu.Lock()
+	for _, entry := range readHistory() {
+		state.History = append(state.History, webHistoryEntry{entry.when.Format("01-02 15:04"), entry.title, entry.body})
+	}
+	historyMu.Unlock()
 	saved := loadSavedAddress()
 	if saved != 0 {
 		state.SelectedAddress = fmt.Sprintf("%012X", saved)
@@ -182,9 +193,6 @@ func loadWebHistory() {
 	entries := readHistory()
 	_ = saveHistory(entries)
 	historyMu.Unlock()
-	for _, e := range entries {
-		appendWebLog(fmt.Sprintf("[%s] %s：%s", e.when.Format("01-02 15:04"), e.title, strings.ReplaceAll(e.body, "\r\n", " ")))
-	}
 }
 
 func bindWebAPI(w webview2.WebView) {
@@ -194,6 +202,7 @@ func bindWebAPI(w webview2.WebView) {
 	_ = w.Bind("appStop", func() error { stopConnection(); logUI("连接已手动停止"); return nil })
 	_ = w.Bind("appTest", func() error { showAlertsNow(); return nil })
 	_ = w.Bind("appClear", func() error { clearHistory(); return nil })
+	_ = w.Bind("appClearLogs", func() { clearWebLogs() })
 	_ = w.Bind("appToggleFloating", func() {
 		w.Dispatch(func() {
 			if floatingWindow == 0 {

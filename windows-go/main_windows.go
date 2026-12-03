@@ -686,7 +686,6 @@ func clearHistory() {
 	if !webMode {
 		call(setWindowText, logEdit, uintptr(unsafe.Pointer(u16(""))))
 	}
-	clearWebLogs()
 	logUI("历史通知已清空")
 }
 func startConnection() {
