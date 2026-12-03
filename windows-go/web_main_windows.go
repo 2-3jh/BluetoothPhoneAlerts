@@ -194,6 +194,15 @@ func bindWebAPI(w webview2.WebView) {
 	_ = w.Bind("appStop", func() error { stopConnection(); logUI("连接已手动停止"); return nil })
 	_ = w.Bind("appTest", func() error { showAlertsNow(); return nil })
 	_ = w.Bind("appClear", func() error { clearHistory(); return nil })
+	_ = w.Bind("appToggleFloating", func() {
+		w.Dispatch(func() {
+			if floatingWindow == 0 {
+				initFloating()
+			} else {
+				showFloating(call(isWindowVisible, floatingWindow) == 0)
+			}
+		})
+	})
 	_ = w.Bind("appOpenReceived", func() error {
 		directory := receivedImagesDir()
 		if err := os.MkdirAll(directory, 0700); err != nil {
@@ -261,6 +270,7 @@ func main() {
 	call(dwmSetAttribute, webWindow, 38, uintptr(unsafe.Pointer(&backdrop)), 4)
 	bindWebAPI(webView)
 	webView.SetHtml(renderWebPage())
+	initFloating()
 
 	loadWebHistory()
 	tray(NIM_ADD, "", "")
@@ -283,6 +293,10 @@ func main() {
 		webDeviceMu.RUnlock()
 	}
 	webView.Run()
+	if floatingView != nil {
+		saveFloatingPrefs()
+		call(destroyWindow, floatingWindow)
+	}
 	stopConnection()
 	tray(NIM_DELETE, "", "")
 	call(destroyWindow, window)

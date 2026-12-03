@@ -2,6 +2,8 @@ module github.com/2-3jh/BluetoothPhoneAlerts
 
 go 1.26.1
 
+replace github.com/jchv/go-webview2 => ./third_party/go-webview2
+
 require github.com/jchv/go-webview2 v0.0.0-20260205173254-56598839c808
 
 require (
